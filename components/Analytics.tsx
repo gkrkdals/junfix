@@ -6,10 +6,12 @@
 //                            (전환 전송은 ConversionTracker 의 wcs.trans)
 //  - Google Ads 전환        : googleAdsSendTo / googleAdsInquirySendTo / googleAdsMessageSendTo
 //                            (AW-XXXX/label) -> gtag config 에 AW 계정 추가
+//  - ChatGPT 광고 픽셀       : lib/openaiAds 의 픽셀 ID (항상 로드. 전환 전송은 ConversionTracker 의 oaiq)
 
 import Script from 'next/script';
 import type { SiteSettings } from '@/lib/types';
 import { resolveNaverAdsAccountId } from '@/lib/naver';
+import { OPENAI_ADS_PIXEL_ID } from '@/lib/openaiAds';
 
 function adsAccountFrom(sendTo: string): string {
   const m = sendTo.trim().match(/^(AW-[0-9A-Za-z]+)/);
@@ -30,6 +32,12 @@ export default function Analytics({ settings }: { settings: SiteSettings }) {
 
   return (
     <>
+      {/* 광고 클릭 시 붙는 oppref 를 놓치지 않도록 가장 먼저 로드한다 */}
+      <Script id="openai-ads-pixel" strategy="afterInteractive">
+        {`!function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f);}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");
+oaiq("init",{pixelId:${JSON.stringify(OPENAI_ADS_PIXEL_ID)}});`}
+      </Script>
+
       {gtagIds.length > 0 && (
         <>
           <Script

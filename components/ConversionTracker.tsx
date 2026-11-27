@@ -6,6 +6,7 @@
 //   - Google Ads 전환 (이벤트별 send_to 가 있을 때. 블로그 클릭은 문의가 아니므로 보내지 않는다)
 //   - 네이버 애널리틱스 이벤트 (wcs)
 //   - 네이버 광고 전환 (naverAdsAccountId, 비면 lib/naver 기본값, wcs.trans. 블로그 클릭은 마찬가지로 제외)
+//   - ChatGPT 광고 전환 (oaiq. 상담 신청=lead_created, 전화=call_click, 문자·카톡=message_click. 블로그 제외)
 // 가 전송된다. 폼 제출은 trackConversion('inquiry_submit') 를 직접 호출한다.
 
 import { useEffect } from 'react';
@@ -46,8 +47,16 @@ const NAVER_CONV_TYPE: Partial<Record<ConversionEvent, string>> = {
   kakao_click: 'custom002',
 };
 
+// ChatGPT 광고 관리자 > 전환 이벤트에 만들어 둔 이름과 같아야 한다.
+const OPENAI_CUSTOM_EVENT: Partial<Record<ConversionEvent, string>> = {
+  call_click: 'call_click',
+  sms_click: 'message_click',
+  kakao_click: 'message_click',
+};
+
 declare global {
   interface Window {
+    oaiq?: (...args: unknown[]) => void;
     gtag?: (...args: unknown[]) => void;
     dataLayer?: unknown[];
     wcs?: {
@@ -90,6 +99,22 @@ export function trackConversion(event: ConversionEvent, label?: string) {
     }
     if (window.wcs) {
       window.wcs.event(event, label);
+    }
+  } catch {
+    // 측정 실패가 사용자 흐름을 막으면 안 된다
+  }
+
+  // ChatGPT 광고 (픽셀 SDK 로드 전이어도 oaiq 큐에 쌓였다가 전송된다)
+  try {
+    if (window.oaiq) {
+      if (event === 'inquiry_submit') {
+        window.oaiq('measure', 'lead_created', { type: 'customer_action' });
+      } else {
+        const custom = OPENAI_CUSTOM_EVENT[event];
+        if (custom) {
+          window.oaiq('measure', 'custom', { type: 'custom' }, { custom_event_name: custom });
+        }
+      }
     }
   } catch {
     // 측정 실패가 사용자 흐름을 막으면 안 된다
