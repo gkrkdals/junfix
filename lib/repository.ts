@@ -216,6 +216,10 @@ export async function updateService(
   }
 
   const row = await prisma.service.update({ where: { id }, data });
+  // 서비스명이 바뀌면 연결된 시공사례의 분류명도 같이 맞춘다.
+  if (row.title !== exists.title) {
+    await prisma.caseStudy.updateMany({ where: { serviceId: id }, data: { serviceCategory: row.title } });
+  }
   return toServiceItem(row);
 }
 
@@ -263,8 +267,14 @@ function toCaseStudy(row: CaseRow): CaseStudy {
 export async function listCaseStudies(): Promise<CaseStudy[]> {
   const rows = await prisma.caseStudy.findMany({
     orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    include: { service: { select: { title: true } } },
   });
-  return rows.map(toCaseStudy);
+  // serviceCategory 는 저장 당시 서비스명을 복사해 둔 값이라, 서비스명을 바꾸면 옛 이름이 남는다.
+  // 서비스에 연결된 사례는 항상 현재 서비스명으로 보여준다. (연결이 없는 '기타'만 저장된 분류명 사용)
+  return rows.map(({ service, ...row }) => ({
+    ...toCaseStudy(row),
+    serviceCategory: service?.title || row.serviceCategory,
+  }));
 }
 
 function caseServiceId(input: Record<string, unknown>): number | null {
