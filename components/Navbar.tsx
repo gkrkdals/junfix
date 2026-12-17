@@ -5,15 +5,12 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Phone, Menu, X } from 'lucide-react';
 import { useSiteSettings } from '@/components/SiteSettingsProvider';
+import { usePathname } from 'next/navigation';
 import { telHref } from '@/lib/contact';
+import { LANDING_PAGES, landingPath } from '@/lib/landing-pages';
 
-export const MENU = [
-  { href: '#services', label: '서비스 안내' },
-  { href: '#pricing', label: '작업비용' },
-  { href: '#cases', label: '작업 사례' },
-  { href: '#reviews', label: '고객후기' },
-  { href: '#contact', label: '상담문의' },
-];
+// 상단 메뉴는 모든 페이지에서 서비스별 페이지 7개로 고정한다.
+export const MENU = LANDING_PAGES.map((p) => ({ href: landingPath(p.slug), label: p.navLabel ?? p.title }));
 
 /** JUNFIX 로고. 관리자가 올린 로고 > 기본 로고 이미지 순. */
 export function BrandLogo({ variant = 'navy', className = 'h-7 sm:h-8' }: { variant?: 'navy' | 'white'; className?: string }) {
@@ -28,6 +25,8 @@ export function BrandLogo({ variant = 'navy', className = 'h-7 sm:h-8' }: { vari
 
 export default function Navbar() {
   const s = useSiteSettings();
+  const pathname = usePathname();
+  const menu = MENU;
   const [open, setOpen] = useState(false);
 
   return (
@@ -38,9 +37,9 @@ export default function Navbar() {
             <BrandLogo />
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-7 text-[15px] font-semibold text-navy">
-            {MENU.map((item) => (
-              <Link key={item.href} href={item.href} className="hover:text-brand transition">
+          <nav aria-label="서비스 메뉴" className="hidden lg:flex items-center gap-4 xl:gap-6 text-[14px] xl:text-[15px] font-semibold text-navy whitespace-nowrap">
+            {menu.map((item) => (
+              <Link key={item.href} href={item.href} aria-current={pathname === item.href ? 'page' : undefined} className={`hover:text-brand transition ${pathname === item.href ? 'text-brand' : ''}`}>
                 {item.label}
               </Link>
             ))}
@@ -59,6 +58,7 @@ export default function Navbar() {
               className="lg:hidden p-2 rounded-lg text-navy hover:bg-slate-100"
               aria-label={open ? '메뉴 닫기' : '메뉴 열기'}
               aria-expanded={open}
+              aria-controls="mobile-menu"
             >
               {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -66,20 +66,29 @@ export default function Navbar() {
         </div>
       </div>
 
-      {open && (
-        <div className="lg:hidden bg-white border-t border-slate-200 px-4 py-2 shadow-lg">
-          {MENU.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setOpen(false)}
-              className="block py-3 text-[15px] font-semibold text-navy border-b border-slate-100 last:border-0"
-            >
-              {item.label}
-            </Link>
-          ))}
+      {/* 모바일 메뉴: 높이(grid 행)와 투명도를 함께 바꿔 부드럽게 열고 닫는다. 닫힌 동안은 invisible 로 포커스·클릭을 막는다. */}
+      <div
+        id="mobile-menu"
+        aria-hidden={!open}
+        className={`lg:hidden grid bg-white shadow-lg transition-[grid-template-rows,opacity,visibility] duration-300 ease-out motion-reduce:transition-none ${
+          open ? 'grid-rows-[1fr] opacity-100 visible border-t border-slate-200' : 'grid-rows-[0fr] opacity-0 invisible'
+        }`}
+      >
+        <div className="overflow-hidden">
+          <div className="px-4 py-2">
+            {menu.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setOpen(false)}
+                className={`block py-3 text-[15px] font-semibold border-b border-slate-100 last:border-0 ${pathname === item.href ? 'text-brand' : 'text-navy'}`}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
         </div>
-      )}
+      </div>
     </header>
   );
 }

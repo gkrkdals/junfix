@@ -6,6 +6,7 @@ import { Lock, ExternalLink } from 'lucide-react';
 import { useSiteSettings } from '@/components/SiteSettingsProvider';
 import { splitLines, telHref } from '@/lib/contact';
 import { BrandLogo } from '@/components/Navbar';
+import { LANDING_PAGES, landingPath } from '@/lib/landing-pages';
 
 export default function Footer() {
   const s = useSiteSettings();
@@ -33,6 +34,19 @@ export default function Footer() {
             )}
           </div>
         </div>
+
+        <nav aria-label="서비스 안내" className="pt-6 border-t border-white/10">
+          <h5 className="text-white font-bold mb-2">서비스 안내</h5>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
+            {LANDING_PAGES.map((p) => (
+              <li key={p.slug}>
+                <Link href={landingPath(p.slug)} className="hover:text-white transition">
+                  {p.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-6 border-t border-white/10">
           <div className="space-y-1">

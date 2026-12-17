@@ -8,6 +8,7 @@
 //   - 네이버 광고 전환 (naverAdsAccountId, 비면 lib/naver 기본값, wcs.trans. 블로그 클릭은 마찬가지로 제외)
 //   - ChatGPT 광고 전환 (oaiq. 상담 신청=lead_created, 전화=call_click, 문자·카톡=message_click. 블로그 제외)
 // 가 전송된다. 폼 제출은 trackConversion('inquiry_submit') 를 직접 호출한다.
+// 서비스별 랜딩페이지(/services/...)에서는 페이지 이름이 event_label 로 함께 간다.
 
 import { useEffect } from 'react';
 import { useSiteSettings } from '@/components/SiteSettingsProvider';
@@ -147,7 +148,9 @@ export default function ConversionTracker() {
       if (!target) return;
       const event = normalize(target.dataset.track || '');
       if (!event) return;
-      trackConversion(event, target.dataset.trackLabel);
+      // 버튼에 라벨이 없으면 서비스별 랜딩페이지 이름(<main data-landing>)을 라벨로 쓴다
+      const landing = document.querySelector<HTMLElement>('[data-landing]')?.dataset.landing;
+      trackConversion(event, target.dataset.trackLabel || landing);
     };
     document.addEventListener('click', onClick, { capture: true });
     return () => document.removeEventListener('click', onClick, { capture: true });

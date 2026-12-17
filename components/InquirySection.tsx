@@ -10,6 +10,8 @@ import SectionHeader from './SectionHeader';
 
 interface Props {
   services: ServiceItem[];
+  /** 처음 선택돼 있을 서비스명 (서비스별 랜딩페이지). 목록에 없으면 맨 앞에 넣는다. */
+  defaultService?: string;
 }
 
 const EMPTY = {
@@ -28,10 +30,12 @@ function Label({ children }: { children: React.ReactNode }) {
   return <span className="block text-xs font-bold text-navy mb-1.5">{children}</span>;
 }
 
-export default function InquirySection({ services }: Props) {
+export default function InquirySection({ services, defaultService }: Props) {
   const s = useSiteSettings();
-  const serviceNames = [...services.map((sv) => sv.title), '기타 문의'];
-  const [form, setForm] = useState({ ...EMPTY, serviceType: serviceNames[0] ?? '' });
+  const titles = services.map((sv) => sv.title);
+  const serviceNames = [...(defaultService && !titles.includes(defaultService) ? [defaultService] : []), ...titles, '기타 문의'];
+  const initialService = defaultService || serviceNames[0] || '';
+  const [form, setForm] = useState({ ...EMPTY, serviceType: initialService });
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
@@ -106,7 +110,7 @@ export default function InquirySection({ services }: Props) {
                   <button
                     onClick={() => {
                       setSubmitted(false);
-                      setForm({ ...EMPTY, serviceType: serviceNames[0] ?? '' });
+                      setForm({ ...EMPTY, serviceType: initialService });
                     }}
                     className="btn-ghost px-5 py-2.5 text-xs"
                   >

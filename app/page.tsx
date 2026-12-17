@@ -27,7 +27,7 @@ export default async function HomePage() {
       <Navbar />
       <main className="flex-grow">
         <Hero />
-        <ServicesSection services={services} caseStudies={caseStudies} />
+        <ServicesSection />
         <PricingSection pricing={pricing} />
         <CaseStudiesSection cases={caseStudies} services={services} photos={sitePhotos} />
         <ReviewsSection reviews={reviews} />
