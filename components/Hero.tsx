@@ -48,9 +48,11 @@ export default function Hero() {
               </span>
             </div>
 
+            {/* h1 에 서비스명을 함께 넣는다 (검색엔진이 페이지 주제를 h1 로 판단) */}
             <h1 className="text-[25px] sm:text-[40px] lg:text-[44px] font-black leading-[1.2] text-navy">
+              <span className="block text-[14px] sm:text-[17px] font-bold text-brand mb-1.5 sm:mb-2">하수구·싱크대·변기 막힘, 누수탐지, 배관 설비</span>
               {s.tagline}
-              <br />
+              <br />{' '}
               <span className="text-brand">준픽스 종합설비</span>
             </h1>
 

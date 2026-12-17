@@ -1,4 +1,5 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import Navbar from '@/components/Navbar';
 import Hero from '@/components/Hero';
 import ServicesSection from '@/components/ServicesSection';
@@ -11,6 +12,9 @@ import FloatingActionBar from '@/components/FloatingActionBar';
 import { listCaseStudies, listPricing, listReviews, listServices, listSitePhotos } from '@/lib/repository';
 
 export const dynamic = 'force-dynamic';
+
+// 메인의 대표 주소. (www·쿼리스트링이 붙은 주소가 따로 색인되지 않도록)
+export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 export default async function HomePage() {
   const [services, caseStudies, pricing, reviews, sitePhotos] = await Promise.all([

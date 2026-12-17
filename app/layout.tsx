@@ -21,9 +21,12 @@ async function loadSettings(): Promise<SiteSettings> {
 export async function generateMetadata(): Promise<Metadata> {
   const s = await loadSettings();
   const siteUrl = resolveSiteUrl(s.siteUrl);
-  const title = `${s.siteName} | 하수구·싱크대·변기 막힘, 누수, 배관설비`;
+  // 관리자 '서비스 가능 지역 목록'의 앞 4곳을 제목·설명에 넣는다
+  const leadAreas = [...new Set(splitLines(s.serviceAreaList))].slice(0, 4).join('·');
+  const areaText = leadAreas ? `${leadAreas} ` : '';
+  const title = `${s.siteName} | ${areaText}하수구·싱크대·변기 막힘, 누수, 배관설비`;
   const description =
-    `하수구·싱크대·변기 막힘, 변기 교체, 배관 고압세척, 누수탐지, 배관공사, 에어컨 설치 전문 설비업체 ${s.siteName}. 현장에 직접 출동합니다. ` +
+    `${areaText}하수구·싱크대·변기 막힘, 변기·세면대·수전 교체, 배관 고압세척, 누수탐지, 배관공사 전문 설비업체 ${s.siteName}. 현장에 직접 출동합니다. ` +
     `상담 ${s.phoneNumber}`;
   const ogImage = s.heroImageUrl || '/images/junfix_main_poster.jpg';
 
@@ -46,7 +49,7 @@ export async function generateMetadata(): Promise<Metadata> {
       '고압세척',
       '누수탐지',
       '배관공사',
-      '에어컨설치',
+      '소변기막힘',
       '설비업체',
     ],
     openGraph: {
