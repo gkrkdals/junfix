@@ -275,6 +275,30 @@ if [ "$ok" -ne 1 ]; then
   exit 1
 fi
 
+# ---------------------------------------------------------------------------
+# 인증서 점검. 상주 certbot 컨테이너는 --quiet 로 돌아서 갱신이 실패해도
+# 아무도 모른다. 배포할 때마다 남은 기간을 찍고, 30일 이내면 여기서 직접
+# 갱신을 시도해 결과를 배포 로그에 남긴다. 실패해도 배포는 성공으로 둔다.
+# ---------------------------------------------------------------------------
+log "인증서 점검"
+CERT_FILE="/etc/letsencrypt/live/$DOMAIN/fullchain.pem"
+docker compose run --rm -T --entrypoint sh certbot \
+  -c "openssl x509 -noout -enddate -in '$CERT_FILE'" < /dev/null || true
+
+if ! docker compose run --rm -T --entrypoint sh certbot \
+       -c "openssl x509 -noout -checkend 2592000 -in '$CERT_FILE'" < /dev/null >/dev/null 2>&1; then
+  echo "만료 30일 이내입니다. 갱신을 시도합니다."
+  if docker compose run --rm -T --entrypoint certbot certbot \
+       renew --webroot -w /var/www/certbot --non-interactive < /dev/null; then
+    docker compose exec -T nginx nginx -s reload < /dev/null || true
+    docker compose run --rm -T --entrypoint sh certbot \
+      -c "openssl x509 -noout -enddate -in '$CERT_FILE'" < /dev/null || true
+  else
+    echo "경고: 인증서 갱신 실패. 원인은 바로 위 certbot 출력에 있습니다." >&2
+    docker compose logs --no-color --tail=40 certbot >&2 || true
+  fi
+fi
+
 docker compose ps
 docker image prune -f >/dev/null
 echo ""
