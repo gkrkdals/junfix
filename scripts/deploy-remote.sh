@@ -242,6 +242,16 @@ if ! docker compose up -d --remove-orphans; then
   exit 1
 fi
 
+# nginx 는 매 배포마다 새로 만든다.
+# 위 전개 단계가 nginx/ 디렉터리를 지우고 다시 만들기 때문에, 떠 있던 nginx 의
+# 바인드 마운트(templates, snippets)는 지워진 옛 디렉터리를 가리키게 된다.
+# 그 상태에서는 6시간마다 도는 `nginx -s reload` 가 include 를 못 찾아 실패하고,
+# 갱신된 인증서도 새 설정도 반영되지 않는다 (2026-12-20 인증서 만료 사고의 원인).
+if ! docker compose up -d --force-recreate --no-deps nginx; then
+  dump_failure_logs
+  exit 1
+fi
+
 # ---------------------------------------------------------------------------
 log "6/6 헬스 확인"
 # ---------------------------------------------------------------------------
@@ -277,8 +287,8 @@ fi
 
 # ---------------------------------------------------------------------------
 # 인증서 점검. 상주 certbot 컨테이너는 --quiet 로 돌아서 갱신이 실패해도
-# 아무도 모른다. 배포할 때마다 남은 기간을 찍고, 30일 이내면 여기서 직접
-# 갱신을 시도해 결과를 배포 로그에 남긴다. 실패해도 배포는 성공으로 둔다.
+# 아무도 모른다. 배포할 때마다 파일의 만료일과 실제로 서비스 중인 만료일을
+# 찍고, 30일 이내면 여기서 직접 갱신을 시도한다. 실패해도 배포는 성공으로 둔다.
 # ---------------------------------------------------------------------------
 log "인증서 점검"
 CERT_FILE="/etc/letsencrypt/live/$DOMAIN/fullchain.pem"
@@ -298,6 +308,10 @@ if ! docker compose run --rm -T --entrypoint sh certbot \
     docker compose logs --no-color --tail=40 certbot >&2 || true
   fi
 fi
+
+echo "서비스 중인 인증서:"
+echo | openssl s_client -connect 127.0.0.1:443 -servername "$DOMAIN" 2>/dev/null \
+  | openssl x509 -noout -enddate || true
 
 docker compose ps
 docker image prune -f >/dev/null
