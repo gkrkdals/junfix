@@ -6,8 +6,10 @@ import { Phone, MessageCircle, Clock } from 'lucide-react';
 import { useSiteSettings } from '@/components/SiteSettingsProvider';
 import { telHref } from '@/lib/contact';
 
-const HIGHLIGHTS = ['하수구 막힘', '싱크대 막힘', '변기 막힘', '누수 · 배관', '에어컨'];
+const HIGHLIGHTS = ['하수구 막힘', '싱크대 막힘', '변기 막힘', '수전 · 변기 교체', '배관 수리'];
 const DEFAULT_CHARACTER = '/images/junfix_character.png';
+// 배너 로고 가운데 줄. 실제로 하는 작업만 적는다.
+const LOGO_SERVICES = '하수구 · 싱크대 · 변기 · 교체 · 종합설비';
 
 /** 파란 원 + 흰 체크. 테두리 없음 */
 function CheckIcon({ className = 'w-5 h-5' }: { className?: string }) {
@@ -38,8 +40,16 @@ export default function Hero() {
           <div className="lg:col-span-7 pt-6 sm:pt-12 lg:py-16 space-y-3.5 sm:space-y-6">
             {/* 배너 전용 로고(워드마크 + 업종 + 준픽스). 관리자 로고를 올리면 그 이미지로 대체 */}
             {/* 모바일에서는 로고와 슬로건을 가운데, PC 에서는 왼쪽 정렬 */}
+            {/* 기본 로고의 가운데 줄(취급 서비스)은 이미지가 아니라 글자로 얹는다. 서비스가 바뀌면 문구만 고치면 된다. */}
             <div className={`relative mx-auto lg:mx-0 w-[220px] sm:w-[300px] lg:w-[340px] ${s.logoImageUrl ? 'aspect-[919/162]' : 'aspect-[1393/720]'}`}>
-              <Image src={s.logoImageUrl || '/images/junfix_logo_full.png'} alt={s.siteName} fill className="object-contain object-center lg:object-left" priority sizes="340px" />
+              <Image src={s.logoImageUrl || '/images/junfix_logo_banner.png'} alt={s.siteName} fill className="object-contain object-center lg:object-left" priority sizes="340px" />
+              {!s.logoImageUrl && (
+                <p className="absolute inset-x-0 top-[50%] -translate-y-1/2 flex items-center justify-center gap-1.5 whitespace-nowrap text-[10.5px] sm:text-[14.5px] lg:text-[16.5px] font-black tracking-tight text-navy">
+                  <span aria-hidden="true" className="h-[1.5px] w-2.5 sm:w-4 bg-navy" />
+                  {LOGO_SERVICES}
+                  <span aria-hidden="true" className="h-[1.5px] w-2.5 sm:w-4 bg-navy" />
+                </p>
+              )}
             </div>
 
             <div className="text-center lg:text-left">
@@ -48,13 +58,14 @@ export default function Hero() {
               </span>
             </div>
 
-            {/* h1 에 서비스명을 함께 넣는다 (검색엔진이 페이지 주제를 h1 로 판단) */}
-            <h1 className="text-[25px] sm:text-[40px] lg:text-[44px] font-black leading-[1.2] text-navy">
-              <span className="block text-[14px] sm:text-[17px] font-bold text-brand mb-1.5 sm:mb-2">하수구·싱크대·변기 막힘, 누수탐지, 배관 설비</span>
-              {s.tagline}
-              <br />{' '}
-              <span className="text-brand">준픽스 종합설비</span>
-            </h1>
+            {/* h1 은 서비스명 한 줄만. (검색엔진이 페이지 주제를 h1 로 판단하므로 슬로건과 섞지 않는다) */}
+            <div>
+              <h1 className="text-[14px] sm:text-[17px] font-bold text-brand mb-1.5 sm:mb-2">하수구·싱크대·변기 막힘, 수전·변기 교체, 배관 설비</h1>
+              <p className="text-[25px] sm:text-[40px] lg:text-[44px] font-black leading-[1.2] text-navy">
+                {s.tagline}
+                <br /> <span className="text-brand">준픽스 종합설비</span>
+              </p>
+            </div>
 
             <p className="text-[17px] sm:text-xl text-ink font-semibold">
               작은 문제도 <span className="text-brand font-bold">끝까지 책임집니다!</span>

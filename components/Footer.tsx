@@ -19,7 +19,7 @@ export default function Footer() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <BrandLogo variant="white" className="h-7" />
-            <p className="mt-2 text-slate-400">하수구 · 배관 · 누수 · 종합설비 · 에어컨</p>
+            <p className="mt-2 text-slate-400">하수구 · 싱크대 · 변기 막힘 · 교체 · 배관 설비</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {s.naverBlogUrl && (
@@ -70,7 +70,6 @@ export default function Footer() {
             <div className="space-y-1">
               <h5 className="text-white font-bold mb-1.5">출동 지역</h5>
               <p>{areas.join(' · ')}</p>
-              <p className="text-slate-400 pt-1">위 지역 외에도 경기·수도권 전 지역 출동합니다.</p>
             </div>
           )}
         </div>

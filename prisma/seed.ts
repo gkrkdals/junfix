@@ -71,6 +71,7 @@ const SEED_KEY = 'initial-data-v1';
 const CLEANUP_KEY = 'content-cleanup-v2';
 const CHANNELS_KEY = 'restore-channels-v3';
 const CONSOLIDATE_KEY = 'services-consolidate-v4';
+const SCOPE_KEY = 'service-scope-v5';
 
 /** 데이터 적재를 이미 했는지 판단한다. */
 async function alreadySeeded(): Promise<boolean> {
@@ -233,6 +234,46 @@ async function consolidateServices(src: any | null) {
   console.log(`🧩 서비스 통합: ${wanted.length}개로 정리, 옛 서비스 ${removed}개 삭제, 시공사례 ${moved}건 이관`);
 }
 
+/**
+ * 실제로 하는 작업 기준으로 정리 (1회, 2026-12 사장님 요청).
+ * - 하지 않는 서비스(누수탐지, 에어컨)와 누수탐지 가격 항목을 숨긴다. 삭제하지 않으므로 관리자에서 다시 켤 수 있다.
+ * - 출동 지역을 수원·용인·화성·안산 4곳으로 좁힌다. 목록에 4곳이 모두 있을 때만 바꾼다.
+ */
+const TARGET_AREAS = ['수원', '용인', '화성', '안산'];
+
+async function narrowServiceScope() {
+  if (await prisma.seedState.findUnique({ where: { key: SCOPE_KEY } })) return;
+
+  const strip = (v: string) => v.replace(/\s/g, '');
+  const services = await prisma.service.findMany({ where: { isActive: true } });
+  const retired = services.filter((s) => s.category === 'aircon' || s.slug === 'leak-detection' || strip(s.title) === '누수탐지');
+  if (retired.length) {
+    await prisma.service.updateMany({ where: { id: { in: retired.map((s) => s.id) } }, data: { isActive: false } });
+  }
+
+  const prices = await prisma.pricingItem.findMany({ where: { isActive: true } });
+  const retiredPrices = prices.filter((p) => strip(p.serviceName).includes('누수탐지'));
+  if (retiredPrices.length) {
+    await prisma.pricingItem.updateMany({ where: { id: { in: retiredPrices.map((p) => p.id) } }, data: { isActive: false } });
+  }
+
+  let narrowed = false;
+  const settings = await prisma.siteSetting.findFirst({ orderBy: { id: 'asc' } });
+  if (settings) {
+    const current = settings.serviceAreaList.split('\n').map((a) => a.trim()).filter(Boolean);
+    if (current.length > TARGET_AREAS.length && TARGET_AREAS.every((a) => current.includes(a))) {
+      await prisma.siteSetting.update({ where: { id: settings.id }, data: { serviceAreaList: TARGET_AREAS.join('\n') } });
+      narrowed = true;
+    }
+  }
+
+  await prisma.seedState.create({ data: { key: SCOPE_KEY } });
+  console.log(
+    `🧭 작업 범위 정리: 서비스 ${retired.length}건, 가격 항목 ${retiredPrices.length}건 숨김` +
+      (narrowed ? `, 출동 지역 ${TARGET_AREAS.join('·')} 로 변경` : '')
+  );
+}
+
 async function main() {
   /* 0. 관리자 계정 비밀번호 동기화 (매 배포마다) ------------------------- */
   const passwordHash = hashPassword(ADMIN_PASSWORD);
@@ -250,6 +291,7 @@ async function main() {
     await cleanupLegacyContent(src);
     await restoreChannels(src);
     await consolidateServices(src);
+    await narrowServiceScope();
     return;
   }
 
@@ -334,6 +376,7 @@ async function main() {
   await prisma.seedState.create({ data: { key: CLEANUP_KEY } });
   await prisma.seedState.create({ data: { key: CHANNELS_KEY } });
   await prisma.seedState.create({ data: { key: CONSOLIDATE_KEY } });
+  await narrowServiceScope();
   console.log('🎉 초기 데이터 적재 완료 (다음 배포부터는 건너뜁니다)');
 }
 

@@ -15,12 +15,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   // 메인 + 서비스별 랜딩페이지. (# 앵커는 검색엔진이 별도 페이지로 보지 않는다)
-  const now = new Date();
+  // 수정일은 배포(빌드) 시각으로 고정한다. 요청할 때마다 바뀌면 검색엔진이 수정일을 믿지 않는다.
+  const built = process.env.BUILD_TIME ? new Date(process.env.BUILD_TIME) : undefined;
   return [
-    { url: `${siteUrl}/`, lastModified: now, changeFrequency: 'weekly', priority: 1 },
+    { url: `${siteUrl}/`, lastModified: built, changeFrequency: 'weekly', priority: 1 },
     ...LANDING_PAGES.map((p) => ({
       url: `${siteUrl}${landingPath(p.slug)}`,
-      lastModified: now,
+      lastModified: built,
       changeFrequency: 'weekly' as const,
       priority: 0.8,
     })),

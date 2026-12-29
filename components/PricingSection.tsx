@@ -79,7 +79,7 @@ export default function PricingSection({ pricing }: Props) {
         <div className="mt-6 card bg-white/70 text-[12px] sm:text-[13px] text-muted space-y-1">
           <p>※ 위 금액은 일반적인 작업 기준의 기본 비용입니다.</p>
           <p>※ 막힘 정도, 배관 구조, 작업 난이도 및 장비 사용 여부에 따라 비용이 달라질 수 있습니다.</p>
-          <p>※ 고압세척 · 배관 교체 · 누수탐지는 현장 상황에 따라 별도 견적이 적용될 수 있습니다.</p>
+          <p>※ 고압세척 · 배관 교체는 현장 상황에 따라 별도 견적이 적용될 수 있습니다.</p>
         </div>
 
         <div className="mt-5 flex justify-center">

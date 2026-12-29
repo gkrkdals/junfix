@@ -9,7 +9,7 @@ import { usePathname } from 'next/navigation';
 import { telHref } from '@/lib/contact';
 import { LANDING_PAGES, landingPath } from '@/lib/landing-pages';
 
-// 상단 메뉴는 모든 페이지에서 서비스별 페이지 7개로 고정한다.
+// 상단 메뉴는 모든 페이지에서 서비스별 페이지 목록으로 고정한다.
 export const MENU = LANDING_PAGES.map((p) => ({ href: landingPath(p.slug), label: p.navLabel ?? p.title }));
 
 /** JUNFIX 로고. 관리자가 올린 로고 > 기본 로고 이미지 순. */

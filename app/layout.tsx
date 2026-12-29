@@ -4,10 +4,10 @@ import { SiteSettingsProvider } from '@/components/SiteSettingsProvider';
 import Analytics from '@/components/Analytics';
 import ConversionTracker from '@/components/ConversionTracker';
 import CustomScripts from '@/components/CustomScripts';
-import { getSiteSettings } from '@/lib/repository';
+import { getSiteSettings, listPricing } from '@/lib/repository';
 import { resolveSiteUrl } from '@/lib/site-url';
-import { splitLines } from '@/lib/contact';
-import type { SiteSettings } from '@/lib/types';
+import { businessJsonLd, isOpenAllDay, serviceAreas } from '@/lib/structured-data';
+import type { PricingItem, SiteSettings } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,12 +22,12 @@ export async function generateMetadata(): Promise<Metadata> {
   const s = await loadSettings();
   const siteUrl = resolveSiteUrl(s.siteUrl);
   // 관리자 '서비스 가능 지역 목록'의 앞 4곳을 제목·설명에 넣는다
-  const leadAreas = [...new Set(splitLines(s.serviceAreaList))].slice(0, 4).join('·');
+  const leadAreas = serviceAreas(s).slice(0, 4).join('·');
   const areaText = leadAreas ? `${leadAreas} ` : '';
-  const title = `${s.siteName} | ${areaText}하수구·싱크대·변기 막힘, 누수, 배관설비`;
+  const title = `${s.siteName} | ${areaText}하수구·싱크대·변기 막힘, 수전·변기 교체`;
   const description =
-    `${areaText}하수구·싱크대·변기 막힘, 변기·세면대·수전 교체, 배관 고압세척, 누수탐지, 배관공사 전문 설비업체 ${s.siteName}. 현장에 직접 출동합니다. ` +
-    `상담 ${s.phoneNumber}`;
+    `${areaText}하수구·싱크대·변기 막힘, 변기·세면대·수전 교체, 배관 고압세척, 배관 수리 전문 설비업체 ${s.siteName}. ` +
+    `${isOpenAllDay(s) ? '24시간 상담, ' : ''}현장에 직접 출동합니다. 상담 ${s.phoneNumber}`;
   const ogImage = s.heroImageUrl || '/images/junfix_main_poster.jpg';
 
   // 검색엔진 소유 확인 코드. 관리자 > 기본 정보 값이 우선, 없으면 아래 기본값.
@@ -46,9 +46,9 @@ export async function generateMetadata(): Promise<Metadata> {
       '싱크대막힘',
       '변기막힘',
       '변기교체',
+      '수전교체',
       '고압세척',
-      '누수탐지',
-      '배관공사',
+      '배관수리',
       '소변기막힘',
       '설비업체',
     ],
@@ -69,21 +69,16 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const settings = await loadSettings();
   const siteUrl = resolveSiteUrl(settings.siteUrl);
-  const areas = splitLines(settings.serviceAreaList);
+  // 가격표는 업체 정보(JSON-LD)의 서비스별 기본 가격에 쓴다. 못 읽어도 페이지는 그대로 내려준다.
+  let pricing: PricingItem[] = [];
+  try {
+    pricing = await listPricing({ activeOnly: true });
+  } catch {
+    // 가격 없이 업체 정보만 넣는다
+  }
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'PlumbingService',
-    name: settings.siteName,
-    url: siteUrl,
-    image: `${siteUrl}${settings.heroImageUrl || '/images/junfix_main_poster.jpg'}`,
-    telephone: settings.phoneNumber,
-    description: settings.tagline,
-    ...(areas.length ? { areaServed: areas } : {}),
-    address: { '@type': 'PostalAddress', addressCountry: 'KR' },
-    openingHours: 'Mo-Su 00:00-24:00',
-    ...(settings.naverBlogUrl ? { sameAs: [settings.naverBlogUrl] } : {}),
-  };
+  // 주소, 출동 지역, 24시간 운영, 서비스별 기본 가격을 검색엔진·AI 검색이 읽을 수 있게 넣는다
+  const jsonLd = businessJsonLd(settings, siteUrl, pricing);
 
   return (
     <html lang="ko">

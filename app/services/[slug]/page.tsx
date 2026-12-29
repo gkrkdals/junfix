@@ -12,28 +12,30 @@ import SectionHeader from '@/components/SectionHeader';
 import LandingCases from '@/components/landing/LandingCases';
 import { getSiteSettings, listCaseStudies, listPricing, listReviews, listServices } from '@/lib/repository';
 import { resolveSiteUrl } from '@/lib/site-url';
-import { smsHref, splitLines, telHref } from '@/lib/contact';
+import { smsHref, telHref } from '@/lib/contact';
 import { LANDING_PAGES, casesForLanding, findLandingPage, landingPath, pricingForLanding, servicesForLanding } from '@/lib/landing-pages';
+import { businessId, businessRef, isOpenAllDay, priceOffer, serviceAreas, startingPrice } from '@/lib/structured-data';
 
 export const dynamic = 'force-dynamic';
 
 type Params = { params: Promise<{ slug: string }> };
 
-/** 검색 결과에 보일 대표 지역 몇 곳 */
-function leadAreas(serviceAreaList: string, max = 6): string[] {
-  return [...new Set(splitLines(serviceAreaList))].slice(0, max);
-}
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
   const page = findLandingPage(decodeURIComponent(slug));
   if (!page) return {};
 
-  const s = await getSiteSettings();
-  const areas = leadAreas(s.serviceAreaList, 4);
+  const [s, allPricing] = await Promise.all([getSiteSettings(), listPricing({ activeOnly: true })]);
+  // 검색 결과에 보일 대표 지역 4곳
+  const areas = serviceAreas(s).slice(0, 4);
   const areaText = areas.length ? `${areas.join('·')} ` : '';
   const title = `${page.title} | ${areaText}${s.siteName}`;
-  const description = `${page.metaDescription} ${areaText}출동. 상담 ${s.phoneNumber}`;
+  // 설명문: 지역 + 서비스 + 본문 + 24시간 상담 + 기본 비용 + 전화번호 (110~130자 안팎)
+  const fromPrice = pricingForLanding(page, allPricing).find((item) => startingPrice(item) !== null);
+  const costText = fromPrice ? `기본 비용 ${fromPrice.priceDisplay}` : '비용은 현장 확인 후 안내';
+  const hoursText = isOpenAllDay(s) ? '24시간 상담, ' : '';
+  const description = `${areaText}${page.title}. ${page.metaDescription} ${hoursText}${costText}. ${s.phoneNumber}`;
   const url = landingPath(page.slug);
 
   return {
@@ -82,7 +84,7 @@ export default async function ServiceLandingPage({ params }: Params) {
   ]);
 
   const siteUrl = resolveSiteUrl(s.siteUrl);
-  const areas = [...new Set(splitLines(s.serviceAreaList))];
+  const areas = serviceAreas(s);
   const linkedServices = servicesForLanding(page, services);
   const cases = casesForLanding(page, services, allCases);
   const pricing = pricingForLanding(page, allPricing);
@@ -108,8 +110,11 @@ export default async function ServiceLandingPage({ params }: Params) {
       serviceType: page.title,
       description: page.intro,
       url: pageUrl,
-      provider: { '@type': 'PlumbingService', name: s.siteName, telephone: s.phoneNumber, url: siteUrl },
-      ...(areas.length ? { areaServed: areas } : {}),
+      provider: businessRef(s, siteUrl),
+      ...(areas.length ? { areaServed: areas.map((name) => ({ '@type': 'City', name })) } : {}),
+      ...(isOpenAllDay(s) ? { hoursAvailable: { '@type': 'OpeningHoursSpecification', opens: '00:00', closes: '23:59' } } : {}),
+      // 이 페이지에 보여주는 작업비용을 그대로 가격 정보로 넣는다
+      ...(pricing.length ? { offers: pricing.map((item) => priceOffer(item, businessId(siteUrl))) } : {}),
     },
     {
       '@context': 'https://schema.org',
@@ -212,6 +217,23 @@ export default async function ServiceLandingPage({ params }: Params) {
             </div>
           </div>
         </section>
+
+        {/* 상황별 안내: 문의가 많은 검색 표현을 소제목으로 */}
+        {page.topics && page.topics.length > 0 && (
+          <section id="guide" className="section bg-white border-t border-slate-200 scroll-mt-16">
+            <div className="container-x">
+              <SectionHeader label="상황별 안내" title={`${page.title}, 상황별로 안내해 드립니다`} />
+              <div className={`grid grid-cols-1 gap-3 sm:gap-4 ${page.topics.length >= 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
+                {page.topics.map((topic) => (
+                  <article key={topic.title} className="card">
+                    <h3 className="card-title">{topic.title}</h3>
+                    <p className="mt-2 text-[15px] text-ink/80 leading-relaxed">{topic.body}</p>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* 점검과 작업 과정 */}
         <section id="process" className="section bg-sky-50 border-y border-slate-200 scroll-mt-16">
@@ -329,7 +351,7 @@ export default async function ServiceLandingPage({ params }: Params) {
         {areas.length > 0 && (
           <section className="section bg-sky-50 border-t border-slate-200">
             <div className="container-x">
-              <SectionHeader label="출동 지역" title={`${page.title} 출동 지역`} desc="아래 지역으로 직접 출동합니다. 다른 지역도 전화로 문의해 주세요." />
+              <SectionHeader label="출동 지역" title={`${page.title} 출동 지역`} desc="아래 지역으로 직접 출동합니다." />
               <ul className="flex flex-wrap gap-2">
                 {areas.map((area) => (
                   <li key={area} className="chip">
