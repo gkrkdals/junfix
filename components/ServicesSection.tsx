@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { Droplets, Wrench, Search, Gauge, Wind, ChevronRight, Bath } from 'lucide-react';
+import { Droplets, Wrench, Search, Gauge, Wind, ChevronRight, Bath, Snowflake } from 'lucide-react';
 import SectionHeader from './SectionHeader';
 import { LANDING_PAGES, landingPath } from '@/lib/landing-pages';
 
@@ -16,6 +16,8 @@ export function ServiceIcon({ name, className = 'w-5 h-5' }: { name: string; cla
       return <Search className={className} />;
     case 'Wind':
       return <Wind className={className} />;
+    case 'Snowflake':
+      return <Snowflake className={className} />;
     default:
       return <Wrench className={className} />;
   }

@@ -35,6 +35,7 @@ const ICONS: { value: string; label: string }[] = [
   { value: 'Search', label: '누수탐지 (돋보기)' },
   { value: 'Wrench', label: '배관·수전 (렌치)' },
   { value: 'Wind', label: '에어컨 (바람)' },
+  { value: 'Snowflake', label: '수도 해빙 (눈송이)' },
 ];
 
 const EMPTY: ServiceForm = {
